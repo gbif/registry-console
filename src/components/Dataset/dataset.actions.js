@@ -42,7 +42,8 @@ class DatasetActions extends React.Component {
       steps: [],
       reason: '',
       lastSuccessful: false,
-      excludeEventSteps: false
+      excludeEventSteps: false,
+      phylogeny: false
     };
   }
 
@@ -199,10 +200,29 @@ class DatasetActions extends React.Component {
     });
   }
 
+  onPhylogeny = event => {
+    this.setState({
+      phylogeny: event.target.checked
+    });
+  }
+
   getReason = () => this.state.reason;
+
+  resetRerunState = () => {
+    this.setState({
+      steps: [],
+      reason: '',
+      lastSuccessful: false,
+      excludeEventSteps: false,
+      phylogeny: false
+    });
+  };
 
   showRerunConfirm = title => {
     const { intl } = this.props;
+
+    // The modal content is recreated with unchecked boxes on every open, so the state must match it
+    this.resetRerunState();
 
     const reasonPlaceholder = intl.formatMessage({ id: 'pipeline.reasonPlaceholder', defaultMessage: 'Please provide a reason' });
 
@@ -220,6 +240,7 @@ class DatasetActions extends React.Component {
 
     const useLastSuccessful = { label: intl.formatMessage({ id: 'pipeline.useLastSuccessful', defaultMessage: 'Use the latest successful attempt' })};
     const excludeEventSteps = { label: intl.formatMessage({ id: 'pipeline.excludeEventSteps', defaultMessage: 'Exclude event steps' })};
+    const phylogeny = { label: intl.formatMessage({ id: 'pipeline.interpretTypes.PHYLOGENY', defaultMessage: 'Only run the PHYLOGENY interpretation' })};
 
     Modal.confirm({
       title,
@@ -235,6 +256,7 @@ class DatasetActions extends React.Component {
         </Checkbox.Group>
         <Checkbox style={{ marginTop: 15 }} defaultChecked={false} onChange={this.onUseLastSuccessful}>{useLastSuccessful.label}</Checkbox>
         <Checkbox style={{ marginLeft: 0 }} defaultChecked={false} onChange={this.onExcludeEventSteps}>{excludeEventSteps.label}</Checkbox>
+        <Checkbox style={{ marginLeft: 0 }} defaultChecked={false} onChange={this.onPhylogeny}>{phylogeny.label}</Checkbox>
         <div style={{ marginTop: 15, color: 'tomato' }}>Choosing a reason and at least one step is required</div>
       </div>,
       onOk: this.rerun
@@ -275,7 +297,7 @@ class DatasetActions extends React.Component {
 
   rerun = () => {
     const { dataset, onChange } = this.props;
-    const { steps, reason, lastSuccessful, excludeEventSteps } = this.state;
+    const { steps, reason, lastSuccessful, excludeEventSteps, phylogeny } = this.state;
     // if (!steps || steps.length === 0) {
     //   addInfo({ status: 204, statusText: 'No steps selected' });
     //   return;
@@ -284,14 +306,9 @@ class DatasetActions extends React.Component {
     //   addError({ status: 500, statusText: 'No reason provided' });
     //   return;
     // }
-    rerunSteps({ datasetKey: dataset.key, steps: steps, reason: reason, lastSuccessful: lastSuccessful, excludeEventSteps: excludeEventSteps }).then(() => onChange(null, 'crawl')).catch(onChange);
+    rerunSteps({ datasetKey: dataset.key, steps: steps, reason: reason, lastSuccessful: lastSuccessful, excludeEventSteps: excludeEventSteps, interpretTypes: phylogeny ? ['PHYLOGENY'] : [] }).then(() => onChange(null, 'crawl')).catch(onChange);
 
-    this.setState({
-        steps: [],
-        reason: '',
-        lastSuccessful: false,
-        excludeEventSteps: false
-     });
+    this.resetRerunState();
   };
 
   pipeline_allow_identifiers = () => {
