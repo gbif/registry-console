@@ -43,6 +43,7 @@ class DatasetActions extends React.Component {
       reason: '',
       lastSuccessful: false,
       excludeEventSteps: false,
+      interpretDnaTaxonomy: false,
       phylogeny: false
     };
   }
@@ -200,6 +201,12 @@ class DatasetActions extends React.Component {
     });
   }
 
+  onInterpretDnaTaxonomy = event => {
+    this.setState({
+      interpretDnaTaxonomy: event.target.checked
+    });
+  }
+
   onPhylogeny = event => {
     this.setState({
       phylogeny: event.target.checked
@@ -214,6 +221,7 @@ class DatasetActions extends React.Component {
       reason: '',
       lastSuccessful: false,
       excludeEventSteps: false,
+      interpretDnaTaxonomy: false,
       phylogeny: false
     });
   };
@@ -240,6 +248,7 @@ class DatasetActions extends React.Component {
 
     const useLastSuccessful = { label: intl.formatMessage({ id: 'pipeline.useLastSuccessful', defaultMessage: 'Use the latest successful attempt' })};
     const excludeEventSteps = { label: intl.formatMessage({ id: 'pipeline.excludeEventSteps', defaultMessage: 'Exclude event steps' })};
+    const interpretDnaTaxonomy = { label: intl.formatMessage({ id: 'pipeline.interpretDnaTaxonomy', defaultMessage: 'Interpret DNA taxonomy' })};
     const phylogeny = { label: intl.formatMessage({ id: 'pipeline.interpretTypes.PHYLOGENY', defaultMessage: 'Only run the PHYLOGENY interpretation' })};
 
     Modal.confirm({
@@ -256,10 +265,12 @@ class DatasetActions extends React.Component {
         </Checkbox.Group>
         <Checkbox style={{ marginTop: 15 }} defaultChecked={false} onChange={this.onUseLastSuccessful}>{useLastSuccessful.label}</Checkbox>
         <Checkbox style={{ marginLeft: 0 }} defaultChecked={false} onChange={this.onExcludeEventSteps}>{excludeEventSteps.label}</Checkbox>
+        <Checkbox style={{ marginLeft: 0 }} defaultChecked={false} onChange={this.onInterpretDnaTaxonomy}>{interpretDnaTaxonomy.label}</Checkbox>
         <Checkbox style={{ marginLeft: 0 }} defaultChecked={false} onChange={this.onPhylogeny}>{phylogeny.label}</Checkbox>
         <div style={{ marginTop: 15, color: 'tomato' }}>Choosing a reason and at least one step is required</div>
       </div>,
-      onOk: this.rerun
+      onOk: this.rerun,
+      onCancel: this.resetRerunState
     });
   };
 
@@ -297,7 +308,10 @@ class DatasetActions extends React.Component {
 
   rerun = () => {
     const { dataset, onChange } = this.props;
-    const { steps, reason, lastSuccessful, excludeEventSteps, phylogeny } = this.state;
+    const { steps, reason, lastSuccessful, excludeEventSteps, interpretDnaTaxonomy, phylogeny } = this.state;
+    const interpretTypes = [];
+    if (interpretDnaTaxonomy) interpretTypes.push('DNA_TAXONOMY');
+    if (phylogeny) interpretTypes.push('PHYLOGENY');
     // if (!steps || steps.length === 0) {
     //   addInfo({ status: 204, statusText: 'No steps selected' });
     //   return;
@@ -306,7 +320,14 @@ class DatasetActions extends React.Component {
     //   addError({ status: 500, statusText: 'No reason provided' });
     //   return;
     // }
-    rerunSteps({ datasetKey: dataset.key, steps: steps, reason: reason, lastSuccessful: lastSuccessful, excludeEventSteps: excludeEventSteps, interpretTypes: phylogeny ? ['PHYLOGENY'] : [] }).then(() => onChange(null, 'crawl')).catch(onChange);
+    rerunSteps({
+      datasetKey: dataset.key,
+      steps,
+      reason,
+      lastSuccessful,
+      excludeEventSteps,
+      interpretTypes
+    }).then(() => onChange(null, 'crawl')).catch(onChange);
 
     this.resetRerunState();
   };
