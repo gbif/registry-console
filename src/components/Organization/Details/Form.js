@@ -220,13 +220,18 @@ const OrganizationForm = props => {
           <FormItem name='country' rules={[{
                   required: !organization,
                 }]} label={<FormattedMessage id="country" defaultMessage="Country"/>}>
-                  <Select showSearch={true} placeholder={<FormattedMessage id="select.country" defaultMessage="Select a country"/>}>
-                {countries.map(country => (
-                  <Option value={country} key={country}>
-                    <FormattedMessage id={`country.${country}`}/>
-                  </Option>
-                ))}
-              </Select>
+            <Select
+              showSearch
+              placeholder={<FormattedMessage id="select.country" defaultMessage="Select a country"/>}
+              options={countries.map(country => ({
+                value: country,
+                label: intl.formatMessage({ id: `country.${country}`, defaultMessage: country })
+              }))}
+              filterOption={(input, option) => {
+                const query = input.toLowerCase();
+                return option.label.toLowerCase().includes(query) || option.value.toLowerCase() === query;
+              }}
+            />
           </FormItem>
 
           <FormItem name='postalCode' rules={[{
